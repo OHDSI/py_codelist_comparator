@@ -10,6 +10,8 @@ def _extract_concept_ids_from_expression(expression: Dict[str, Any]) -> List[int
     Extracts concept IDs from a concept set expression (ATLAS format).
     Assumes the expression has an 'items' key.
     """
+    if expression is None:
+        return []
     concept_ids = []
     items = expression.get("items", [])
     for item in items:
