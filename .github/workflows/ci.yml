@@ -1,0 +1,50 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python-version: ['3.11', '3.12']
+
+    steps:
+    - name: Check out repository
+      uses: actions/checkout@v4
+
+    - name: Install Poetry
+      run: pipx install poetry
+
+    - name: Ensure pipx path is set
+      run: pipx ensurepath
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'poetry'
+        cache-dependency-path: '**/poetry.lock'
+
+    - name: Install dependencies
+      working-directory: ./py_codelist_comparator
+      run: poetry install
+
+    - name: Run tests and generate coverage report
+      working-directory: ./py_codelist_comparator
+      run: poetry run pytest --cov=py_codelist_comparator --cov-report=xml --junitxml=junit.xml
+
+    - name: Check for 100% test coverage
+      working-directory: ./py_codelist_comparator
+      run: poetry run coverage report --fail-under=100
+
+    - name: Upload coverage reports to Codecov
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
