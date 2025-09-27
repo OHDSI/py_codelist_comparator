@@ -1,0 +1,36 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Docker
+.dockerignore
+Dockerfile
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+.venv/
+pip-cache/
+.pytest_cache/
+.mypy_cache/
+
+# Project-specific
+.idea/
+*.swp
+*.swo
+
+# Secrets and credentials
+*.env
+secrets/
+*.pem
+*.key
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
