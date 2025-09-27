@@ -1,113 +1,50 @@
-name: CI
+name: CI Pipeline
 
 on:
   push:
-    branches: [main, develop]
+    branches: [ '**' ]
   pull_request:
-    branches: [main, develop]
-
-# Enforce the principle of least privilege
-permissions:
-  contents: read
-
-# Ensures that only one workflow run proceeds for the same PR, branch, or tag, canceling any in-progress runs.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+    branches: [ main, develop ]
 
 jobs:
-  test:
-    name: Test on ${{ matrix.os }} with Python ${{ matrix.python-version }}
+  build-and-test:
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2025]
+        os: [ubuntu-latest, windows-latest, macos-latest]
         python-version: ['3.11', '3.12']
 
-    defaults:
-      run:
-        working-directory: ./py_codelist_comparator
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+    - name: Check out repository
+      uses: actions/checkout@v4
 
-      # This specific order is required by the prompt.
-      # 1. Install pipx and Poetry (Must happen BEFORE setup-python for caching to work as requested)
-      - name: Install Poetry
-        run: |
-          python3 -m pip install --user pipx
-          echo "$(python3 -m site --user-base)/bin" >> $GITHUB_PATH
-          pipx install poetry
-        shell: bash
+    - name: Install Poetry
+      run: pipx install poetry
 
-      # 2. Setup Python and enable Poetry caching
-      - name: Set up Python ${{ matrix.python-version }}
-        id: setup-python
-        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
-        with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'poetry'
-          cache-dependency-path: py_codelist_comparator/poetry.lock
+    - name: Ensure pipx path is set
+      run: pipx ensurepath
 
-      # 3. Environment Dump (Crucial for Debugging)
-      - name: Dump environment details for debugging
-        shell: bash # Use bash for cross-platform compatibility of commands
-        run: |
-          echo "OS/Runner: ${{ runner.os }}"
-          echo "Python version:"
-          python --version
-          echo "Poetry version:"
-          poetry --version
-          echo "Poetry Environment Info:"
-          poetry env info
-          echo "PATH:"
-          echo $PATH
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'poetry'
+        cache-dependency-path: '**/poetry.lock'
 
-      # 4. Install Dependencies
-      - name: Install dependencies
-        run: poetry install --no-interaction -vv --with test
+    - name: Install dependencies
+      working-directory: ./py_codelist_comparator
+      run: poetry install
 
-      # 5. Dependency Verification (Crucial for Debugging)
-      - name: Verify Dependency Tree
-        run: poetry show --tree
+    - name: Run tests and generate coverage report
+      working-directory: ./py_codelist_comparator
+      run: poetry run pytest --cov=py_codelist_comparator --cov-report=xml --junitxml=junit.xml
 
-      # Note: Assuming tests are marked with 'integration' for integration tests.
-      # All other tests are considered unit tests.
-      - name: Run Unit Tests
-        run: poetry run pytest -vv -m "not integration" tests/ --cov=./ --cov-report=xml:coverage-unit.xml
+    - name: Check for 100% test coverage
+      working-directory: ./py_codelist_comparator
+      run: poetry run coverage report --fail-under=100
 
-      - name: Run Integration Tests
-        run: poetry run pytest -vv -m "integration" tests/ --cov=./ --cov-report=xml:coverage-integration.xml
-
-      - name: Upload Unit Test coverage to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@5a1091511ad55cbe89839c7260b706298ca349f7 # v5.5.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          file: ./py_codelist_comparator/coverage-unit.xml
-          flags: ${{ matrix.os }}-py${{ matrix.python-version }}-unit
-          fail_ci_if_error: true
-          verbose: true
-
-      - name: Upload Integration Test coverage to Codecov
-        if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@5a1091511ad55cbe89839c7260b706298ca349f7 # v5.5.1
-        with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          file: ./py_codelist_comparator/coverage-integration.xml
-          flags: ${{ matrix.os }}-py${{ matrix.python-version }}-integration
-          fail_ci_if_error: true
-          verbose: true
-
-      - name: Upload reports and logs on failure
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: failure()
-        with:
-          name: ci-failure-reports-${{ matrix.os }}-${{ matrix.python-version }}
-          path: |
-            py_codelist_comparator/coverage-unit.xml
-            py_codelist_comparator/coverage-integration.xml
+    - name: Upload coverage reports to Codecov
+      uses: codecov/codecov-action@v5
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
