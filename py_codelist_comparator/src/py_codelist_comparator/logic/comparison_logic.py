@@ -1,25 +1,9 @@
 """This module contains the core logic for comparing concept sets."""
 
 import polars as pl
-from typing import List, Dict, Any
+from typing import List, Dict
 from ..database.models import ConceptSet
 from ..models import NWayComparisonResult
-
-
-def _extract_concept_ids_from_expression(expression: Dict[str, Any]) -> List[int]:
-    """
-    Extracts concept IDs from a concept set expression (ATLAS format).
-    Assumes the expression has an 'items' key.
-    """
-    if expression is None:
-        return []
-    concept_ids = []
-    items = expression.get("items", [])
-    for item in items:
-        concept = item.get("concept", {})
-        if "CONCEPT_ID" in concept:
-            concept_ids.append(concept["CONCEPT_ID"])
-    return concept_ids
 
 
 def compare_n_way_concept_sets(
@@ -29,7 +13,7 @@ def compare_n_way_concept_sets(
     Compares N concept sets from the database and identifies intersections and differences.
 
     Args:
-        concept_sets: A list of ConceptSet ORM objects.
+        concept_sets: A list of ConceptSet ORM objects, eagerly loaded with their items.
 
     Returns:
         An NWayComparisonResult object with a detailed breakdown of the comparison.
@@ -40,21 +24,20 @@ def compare_n_way_concept_sets(
         )
 
     all_dfs = []
-    set_name_map = {}
     for cs in concept_sets:
         set_name = str(cs.neutral_id)
-        set_name_map[set_name] = cs.id
 
-        if cs.expression and isinstance(cs.expression, dict):
-            concept_ids = _extract_concept_ids_from_expression(cs.expression)
-            if concept_ids:
-                df = pl.DataFrame(
-                    {
-                        "concept_id": concept_ids,
-                        "set_name": [set_name] * len(concept_ids),
-                    }
-                ).unique(subset=["concept_id", "set_name"])
-                all_dfs.append(df)
+        # Extract concept IDs from the new .items relationship
+        concept_ids = [item.concept_id for item in cs.items]
+
+        if concept_ids:
+            df = pl.DataFrame(
+                {
+                    "concept_id": concept_ids,
+                    "set_name": [set_name] * len(concept_ids),
+                }
+            ).unique(subset=["concept_id", "set_name"])
+            all_dfs.append(df)
 
     if not all_dfs:
         empty_unique_by_set: Dict[str, List[int]] = {
