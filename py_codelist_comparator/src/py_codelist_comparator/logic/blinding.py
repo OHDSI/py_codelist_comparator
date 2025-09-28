@@ -5,6 +5,7 @@ It provides functions to assign neutral identifiers to concept sets
 and to create an encrypted mapping between the original source identifiers
 and the new neutral identifiers, as per FRD sections F1.4 and F1.5.
 """
+
 from uuid import uuid4, UUID
 from ..models import ConceptSet
 

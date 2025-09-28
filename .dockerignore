@@ -1,0 +1,33 @@
+# VCS
+.git/
+.gitignore
+
+# Environment
+.venv/
+.env
+
+# Python caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+
+# CI/CD
+.github/
+
+# Documentation
+*.md
+
+# Config files
+.pre-commit-config.yaml
+pyproject.toml
+poetry.lock
+mypy.ini
+
+# Tests
+tests/

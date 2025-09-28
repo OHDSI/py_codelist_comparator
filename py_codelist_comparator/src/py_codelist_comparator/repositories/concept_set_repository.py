@@ -41,4 +41,4 @@ class ConceptSetRepository:
         result = await db_session.execute(
             select(ConceptSet).filter(ConceptSet.neutral_id.in_(neutral_ids))
         )
-        return result.scalars().all()
+        return list(result.scalars().all())
