@@ -5,6 +5,7 @@ from typing import List, Dict, Any
 from ..database.models import ConceptSet
 from ..models import NWayComparisonResult
 
+
 def _extract_concept_ids_from_expression(expression: Dict[str, Any]) -> List[int]:
     """
     Extracts concept IDs from a concept set expression (ATLAS format).
@@ -56,7 +57,9 @@ def compare_n_way_concept_sets(
                 all_dfs.append(df)
 
     if not all_dfs:
-        empty_unique_by_set = {str(cs.neutral_id): [] for cs in concept_sets}
+        empty_unique_by_set: Dict[str, List[int]] = {
+            str(cs.neutral_id): [] for cs in concept_sets
+        }
         return NWayComparisonResult(
             all_concepts=[],
             concept_map={},
@@ -89,7 +92,9 @@ def compare_n_way_concept_sets(
         .agg(pl.col("concept_id").alias("concepts"))
         .to_dict(as_series=False)
     )
-    unique_by_set_dict = dict(zip(unique_by_set_agg["set_name"], unique_by_set_agg["concepts"]))
+    unique_by_set_dict = dict(
+        zip(unique_by_set_agg["set_name"], unique_by_set_agg["concepts"])
+    )
 
     final_unique_by_set = {
         str(cs.neutral_id): unique_by_set_dict.get(str(cs.neutral_id), [])

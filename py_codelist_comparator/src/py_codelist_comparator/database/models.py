@@ -29,9 +29,13 @@ class ClinicalIdea(Base):
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     name: Mapped[str] = mapped_column(unique=True, nullable=False)
     clinical_description: Mapped[str] = mapped_column(Text, nullable=False)
-    status: Mapped[ClinicalIdeaStatus] = mapped_column(Enum(ClinicalIdeaStatus), nullable=False)
+    status: Mapped[ClinicalIdeaStatus] = mapped_column(
+        Enum(ClinicalIdeaStatus), nullable=False
+    )
 
-    concept_sets: Mapped[List["ConceptSet"]] = relationship(back_populates="clinical_idea")
+    concept_sets: Mapped[List["ConceptSet"]] = relationship(
+        back_populates="clinical_idea"
+    )
 
 
 class Source(Base):
@@ -48,7 +52,9 @@ class ConceptSet(Base):
     __tablename__ = "concept_set"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    clinical_idea_id: Mapped[int] = mapped_column(ForeignKey("clinical_idea.id"), nullable=False)
+    clinical_idea_id: Mapped[int] = mapped_column(
+        ForeignKey("clinical_idea.id"), nullable=False
+    )
     source_id: Mapped[int] = mapped_column(ForeignKey("source.id"), nullable=False)
     neutral_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), default=uuid.uuid4, nullable=False, unique=True

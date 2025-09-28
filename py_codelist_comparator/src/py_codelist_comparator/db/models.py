@@ -113,9 +113,7 @@ class BlindingKey(Base):
         String, nullable=False, comment="Reference to the key used for encryption"
     )
 
-    clinical_idea: Mapped["ClinicalIdea"] = relationship(
-        back_populates="blinding_key"
-    )
+    clinical_idea: Mapped["ClinicalIdea"] = relationship(back_populates="blinding_key")
 
 
 class OMOPConcept(Base):

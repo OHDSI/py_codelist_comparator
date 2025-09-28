@@ -26,7 +26,12 @@ import uuid
         ({"items": [{}]}, []),
         ({"items": [{"concept": {}}]}, []),
         (
-            {"items": [{"concept": {"CONCEPT_ID": 123}}, {"concept": {"CONCEPT_ID": 123}}]},
+            {
+                "items": [
+                    {"concept": {"CONCEPT_ID": 123}},
+                    {"concept": {"CONCEPT_ID": 123}},
+                ]
+            },
             [123, 123],
         ),
         (None, []),
@@ -109,7 +114,9 @@ def test_compare_n_way_concept_sets_with_duplicates_in_expression():
     cs1 = ConceptSet(
         id=uuid.uuid4().int,
         neutral_id=uuid.uuid4(),
-        expression={"items": [{"concept": {"CONCEPT_ID": 1}}, {"concept": {"CONCEPT_ID": 1}}]},
+        expression={
+            "items": [{"concept": {"CONCEPT_ID": 1}}, {"concept": {"CONCEPT_ID": 1}}]
+        },
     )
     cs2 = create_concept_set([1, 2])
     result = compare_n_way_concept_sets([cs1, cs2])

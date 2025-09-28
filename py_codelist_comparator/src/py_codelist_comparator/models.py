@@ -90,8 +90,8 @@ class ConceptSet(BaseModel):
     neutral_id: UUID | None = Field(
         default=None, description="Blinded identifier used in public APIs"
     )
-    expression: ResolvedConceptSetExpression | DefinitionConceptSetExpression | None = Field(
-        None, description="Optional ATLAS concept set expression"
+    expression: ResolvedConceptSetExpression | DefinitionConceptSetExpression | None = (
+        Field(None, description="Optional ATLAS concept set expression")
     )
 
 

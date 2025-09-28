@@ -8,22 +8,25 @@ from ..database.session import get_db_session
 from ..repositories.concept_set_repository import ConceptSetRepository
 from ..dependencies import get_concept_set_repository
 from ..logic.comparison_logic import compare_n_way_concept_sets
-from ..schemas import ConceptSet, ConceptSetCreate
+from ..schemas import ConceptSet as ConceptSetSchema, ConceptSetCreate
+from ..database import models
 from ..models import NWayComparisonResult
 
 router = APIRouter()
 
 
-@router.post("/concept-sets", response_model=ConceptSet, status_code=201)
+@router.post("/concept-sets", response_model=ConceptSetSchema, status_code=201)
 async def create_concept_set(
     concept_set_in: ConceptSetCreate,
     db: AsyncSession = Depends(get_db_session),
     repo: ConceptSetRepository = Depends(get_concept_set_repository),
-) -> ConceptSet:
+) -> models.ConceptSet:
     """
     Create a new concept set in the database.
     """
-    db_concept_set = await repo.create_concept_set(db_session=db, concept_set_in=concept_set_in)
+    db_concept_set = await repo.create_concept_set(
+        db_session=db, concept_set_in=concept_set_in
+    )
     await db.commit()
     await db.refresh(db_concept_set)
     return db_concept_set
@@ -55,6 +58,9 @@ async def compare_n_way(
     missing_ids = [nid for nid in neutral_ids if nid not in found_ids]
 
     if missing_ids:
-        raise HTTPException(status_code=404, detail=f"Concept sets with the following neutral_ids were not found: {missing_ids}")
+        raise HTTPException(
+            status_code=404,
+            detail=f"Concept sets with the following neutral_ids were not found: {missing_ids}",
+        )
 
     return compare_n_way_concept_sets(concept_sets)
