@@ -56,29 +56,33 @@ jobs:
 
       - name: Configure poetry
         run: poetry config virtualenvs.in-project true
+        working-directory: ./py_codelist_comparator
 
       - name: Cache dependencies
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
         id: cache
         with:
-          path: ./.venv
+          path: py_codelist_comparator/.venv
           key: venv-${{ runner.os }}-${{ matrix.python-version }}-${{ hashFiles('**/poetry.lock') }}
 
       - name: Install dependencies
         if: steps.cache.outputs.cache-hit != 'true'
         run: poetry install --with dev
+        working-directory: ./py_codelist_comparator
 
       - name: Run tests
         run: poetry run pytest --cov=src --cov-report=xml
+        working-directory: ./py_codelist_comparator
 
       - name: List files for debugging
         run: ls -R
+        working-directory: ./py_codelist_comparator
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@5a1091511ad55cbe89839c7260b706298ca349f7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./coverage.xml
+          files: ./py_codelist_comparator/coverage.xml
           flags: ${{ matrix.os }}-py${{ matrix.python-version }}
           fail_ci_if_error: true
         if: ${{ !cancelled() }}
