@@ -44,8 +44,12 @@ async def test_create_concept_set_with_items(db_session: AsyncSession):
     db_session.add_all([clinical_idea, source])
     await db_session.flush()
 
-    concept1 = OMOPConcept(concept_id=101, concept_name="Concept A", vocabulary_id="SNOMED")
-    concept2 = OMOPConcept(concept_id=102, concept_name="Concept B", vocabulary_id="SNOMED")
+    concept1 = OMOPConcept(
+        concept_id=101, concept_name="Concept A", vocabulary_id="SNOMED"
+    )
+    concept2 = OMOPConcept(
+        concept_id=102, concept_name="Concept B", vocabulary_id="SNOMED"
+    )
     db_session.add_all([concept1, concept2])
     await db_session.flush()
 
@@ -79,6 +83,7 @@ async def test_create_concept_set_with_items(db_session: AsyncSession):
     # Verify back-population
     assert item1.concept_set == retrieved_set
     retrieved_concept1 = await db_session.get(OMOPConcept, 101)
+    assert retrieved_concept1 is not None
     await db_session.refresh(retrieved_concept1, attribute_names=["concept_set_items"])
     assert len(retrieved_concept1.concept_set_items) == 1
     assert retrieved_concept1.concept_set_items[0].concept_set_id == retrieved_set.id
@@ -94,7 +99,9 @@ async def test_concept_set_item_cascade_delete(db_session: AsyncSession):
         status=ClinicalIdeaStatus.INGESTION,
     )
     source = Source(name="AI Model X", type=SourceType.AI)
-    concept = OMOPConcept(concept_id=201, concept_name="Diabetes Mellitus", vocabulary_id="SNOMED")
+    concept = OMOPConcept(
+        concept_id=201, concept_name="Diabetes Mellitus", vocabulary_id="SNOMED"
+    )
     db_session.add_all([clinical_idea, source, concept])
     await db_session.flush()
 
@@ -116,7 +123,9 @@ async def test_concept_set_item_cascade_delete(db_session: AsyncSession):
     await db_session.commit()
 
     # 3. Verify items are also deleted
-    query = select(ConceptSetItem).where(ConceptSetItem.concept_set_id == concept_set_id)
+    query = select(ConceptSetItem).where(
+        ConceptSetItem.concept_set_id == concept_set_id
+    )
     result = await db_session.execute(query)
     items = result.scalars().all()
     assert len(items) == 0

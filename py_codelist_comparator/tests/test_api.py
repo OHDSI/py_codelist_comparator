@@ -75,7 +75,7 @@ async def test_compare_n_way_api(client: AsyncClient, db_session: AsyncSession):
         OMOPConcept(concept_id=2, concept_name="Ibuprofen", vocabulary_id="RxNorm"),
         OMOPConcept(concept_id=3, concept_name="Hypertension", vocabulary_id="SNOMED"),
     ]
-    db_session.add_all([idea, source] + concepts)
+    db_session.add_all([idea, source, *concepts])
     await db_session.commit()
     await db_session.refresh(idea)
     await db_session.refresh(source)

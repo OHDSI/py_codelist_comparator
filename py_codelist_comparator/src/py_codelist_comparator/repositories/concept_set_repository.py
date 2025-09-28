@@ -24,9 +24,7 @@ class ConceptSetRepository:
 
         # Create ConceptSetItem instances
         db_items = [
-            ConceptSetItem(
-                concept_set_id=db_concept_set.id, **item_data
-            )
+            ConceptSetItem(concept_set_id=db_concept_set.id, **item_data)
             for item_data in items_data
         ]
         db_session.add_all(db_items)
