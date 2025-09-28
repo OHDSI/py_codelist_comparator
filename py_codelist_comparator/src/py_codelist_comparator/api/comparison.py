@@ -9,7 +9,6 @@ from ..repositories.concept_set_repository import ConceptSetRepository
 from ..dependencies import get_concept_set_repository
 from ..logic.comparison_logic import compare_n_way_concept_sets
 from ..schemas import ConceptSet as ConceptSetSchema, ConceptSetCreate
-from ..database import models
 from ..models import NWayComparisonResult
 
 router = APIRouter()
@@ -20,7 +19,7 @@ async def create_concept_set(
     concept_set_in: ConceptSetCreate,
     db: AsyncSession = Depends(get_db_session),
     repo: ConceptSetRepository = Depends(get_concept_set_repository),
-) -> models.ConceptSet:
+) -> ConceptSetSchema:
     """
     Create a new concept set in the database.
     """
@@ -28,8 +27,15 @@ async def create_concept_set(
         db_session=db, concept_set_in=concept_set_in
     )
     await db.commit()
+
+    # Eagerly load all attributes needed for the response model before the
+    # session scope ends. This prevents 'MissingGreenlet' errors during serialization.
     await db.refresh(db_concept_set)
-    return db_concept_set
+    await db.refresh(db_concept_set, attribute_names=["items"])
+
+    # Manually validate to the Pydantic schema while the object is still live
+    # in the session, then return the schema object.
+    return ConceptSetSchema.model_validate(db_concept_set)
 
 
 @router.post("/compare/n-way", response_model=NWayComparisonResult)
