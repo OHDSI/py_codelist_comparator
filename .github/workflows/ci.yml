@@ -55,7 +55,7 @@ jobs:
         run: python -m pipx install poetry
 
       - name: Configure poetry
-        run: python -m poetry config virtualenvs.in-project true
+        run: poetry config virtualenvs.in-project true
 
       - name: Cache dependencies
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
@@ -66,10 +66,13 @@ jobs:
 
       - name: Install dependencies
         if: steps.cache.outputs.cache-hit != 'true'
-        run: python -m poetry install --with dev
+        run: poetry install --with dev
 
       - name: Run tests
         run: poetry run pytest --cov=src --cov-report=xml
+
+      - name: List files for debugging
+        run: ls -R
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@5a1091511ad55cbe89839c7260b706298ca349f7
